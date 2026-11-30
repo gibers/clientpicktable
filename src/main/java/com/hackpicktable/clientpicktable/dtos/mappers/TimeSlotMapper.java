@@ -19,7 +19,7 @@ public class TimeSlotMapper {
         entity.setCreatedAt(dto.getCreatedAt());
         entity.setAvailableDays(dto.getAvailableDays() == null ? null : dto.getAvailableDays().stream()
                 .map(day -> TimeSlotDay.values()[day])
-                .toArray(TimeSlotDay[]::new));
+                .toList());
         entity.setEstablishment(establishment);
         entity.setDurationOverrideMinutes(dto.getDurationOverrideMinutes());
         return entity;

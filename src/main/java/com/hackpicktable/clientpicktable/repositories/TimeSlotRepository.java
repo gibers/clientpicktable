@@ -14,6 +14,9 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, UUID> {
 	@Query(value = "SELECT * FROM public.time_slot WHERE :day = ANY(available_days) and establishment_id = :establishmentId and is_active = true", nativeQuery = true)
 	List<TimeSlot> findAllByAvailableDay(@Param("day") Integer day, @Param("establishmentId") UUID establishmentId);
 
+	@Query(value = "SELECT * FROM public.time_slot WHERE establishment_id = :establishmentId AND cardinality(available_days) = 0", nativeQuery = true)
+	List<TimeSlot> findAllByEstablishmentIdAndAvailableDaysEmpty(@Param("establishmentId") UUID establishmentId);
+
 	void deleteAllByEstablishmentId(UUID establishmentId);
 
 }

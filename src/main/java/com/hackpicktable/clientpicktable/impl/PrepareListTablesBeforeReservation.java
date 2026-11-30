@@ -100,7 +100,7 @@ public class PrepareListTablesBeforeReservation {
 	private void insertPreviousReservationAndPreviousTischInDB(
 			Pair<Establishment, List<LocalTime>> establishmentToBookOn,
 			PreviousReservation previousReservation) {
-		List<Tisch> tablesPerCapacity = this.listTablesPerCapacityForThatEstablishment(establishmentToBookOn.getFirst());
+		List<Tisch> tablesPerCapacity = listTablesPerCapacityForThatEstablishment(establishmentToBookOn.getFirst());
 		extendPreviousEstablishmentWithListTables(previousReservation, tablesPerCapacity, establishmentToBookOn.getSecond());
 		this.previousReservationRepository.deleteAll();
 		this.entityManager.persist(previousReservation);

@@ -52,7 +52,7 @@ public class ReservationAddImpl {
 
 	private final ObjectProvider<ReservationParamRequest> reservationParamRequestProvider;
 
-	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne");
+	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael");
 
 	//	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "leterminus", "ponte-vecchio", "le-pont-de-brent",
 //			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");
@@ -255,6 +255,12 @@ public class ReservationAddImpl {
 				.flatMap(capacity -> allByEstablishment.stream()
 						.filter(table -> Objects.equals(table.getCapacity(), capacity)))
 				.toList();
+	}
+
+	public List<LocalTime> getListStartTimeForThatDayImpl(String establishmentName, LocalDate date) {
+		PreviousReservation previousReservationFromDB = previousReservationRepository.findAll().stream().findFirst().orElseThrow();
+		assert previousReservationFromDB.getEstablishment().getSlug().equals(establishmentName);
+		return this.listStartTimeSlotForThatDate.getListStartTimeSorted(previousReservationFromDB.getEstablishment(), date);
 	}
 
 }

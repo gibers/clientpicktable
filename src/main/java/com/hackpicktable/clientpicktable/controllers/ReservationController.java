@@ -1,5 +1,7 @@
 package com.hackpicktable.clientpicktable.controllers;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 
@@ -42,6 +44,11 @@ public class ReservationController {
 	@GetMapping("/nextEstablishment")
 	public PreviousReservationDto getNextEstablishmentToBookOn() {
 		return reservationAddImpl.getPreviousReservationImpl();
+	}
+
+	@GetMapping("/listStartTime/{establishmentName}/{date}")
+	public List<LocalTime> getListStartTimeForThatDay(@PathVariable String establishmentName, @PathVariable LocalDate date) {
+		return reservationAddImpl.getListStartTimeForThatDayImpl(establishmentName, date);
 	}
 
 	@PostMapping("/saveResa")

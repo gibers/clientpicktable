@@ -2,6 +2,7 @@ package com.hackpicktable.clientpicktable.entities;
 
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -53,7 +54,7 @@ public class TimeSlot {
     @Enumerated(EnumType.ORDINAL)
     @Column(name = "available_days", columnDefinition = "integer[]")
     @JsonProperty("available_days")
-    private TimeSlotDay[] availableDays;
+    private List<TimeSlotDay> availableDays;
 
     @ManyToOne
     @JoinColumn(name = "establishment_id")
