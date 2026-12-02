@@ -24,6 +24,7 @@ import com.hackpicktable.clientpicktable.entities.Tisch;
 import com.hackpicktable.clientpicktable.repositories.LastPatronymicUsedRepository;
 import com.hackpicktable.clientpicktable.repositories.ReservationResponseRepository;
 import com.hackpicktable.clientpicktable.restcall.BookATableFromSupabase;
+import com.hackpicktable.clientpicktable.restcall.PublicIpClient;
 
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class ReservationParamRequest {
 			"La vérification anti-robots n'a pas pu se faire. Veuillez recharger la page et réessayer.");
 
 	private final BookATableFromSupabase bookATableFromSupabase;
+	private final PublicIpClient publicIpClient;
 	private final ReservationResponseMapper reservationResponseMapper;
 	private final ReservationResponseRepository reservationResponseRepository;
 	private final LastPatronymicUsedRepository lastPatronymicUsedRepository;
@@ -53,8 +55,9 @@ public class ReservationParamRequest {
 
 	public ReservationParamRequest (BookATableFromSupabase bookATableFromSupabase,
 			ReservationResponseMapper reservationResponseMapper, ReservationResponseRepository reservationResponseRepository,
-			LastPatronymicUsedRepository lastPatronymicUsedRepository) {
+			LastPatronymicUsedRepository lastPatronymicUsedRepository, PublicIpClient publicIpClient) {
 		this.bookATableFromSupabase = bookATableFromSupabase;
+		this.publicIpClient = publicIpClient;
 		this.reservationResponseMapper = reservationResponseMapper;
 		this.reservationResponseRepository = reservationResponseRepository;
 		this.lastPatronymicUsedRepository = lastPatronymicUsedRepository;
@@ -98,6 +101,7 @@ public class ReservationParamRequest {
 		reservationResponse.setEstablishment(this.establishmentToBook);
 		reservationResponse.setTischId(tableWithCapacityGte.getId());
 		reservationResponse.setPatronymic(this.patronymicToUse);
+		reservationResponse.setPublicIp(publicIpClient.getPublicIp());
 		return reservationResponseRepository.save(reservationResponse);
 	}
 

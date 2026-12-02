@@ -13,12 +13,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.hackpicktable.clientpicktable.dtos.BookATableRequestDto;
+import com.hackpicktable.clientpicktable.dtos.LastUsedFirstAndLastName;
 import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.impl.ReservationAddImpl;
+import com.hackpicktable.clientpicktable.impl.ReservationPatronymicImpl;
 import com.hackpicktable.clientpicktable.impl.ReservationToSaveImpl;
 
+import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,6 +33,7 @@ public class ReservationController {
 
 	private final ReservationAddImpl reservationAddImpl;
 	private final ReservationToSaveImpl reservationToSaveImpl;
+	private final ReservationPatronymicImpl reservationPatronymicImpl;
 
 	@PostMapping(value = "/book/{establishmentName}")
 	public ReservationResponse addAReservation(@PathVariable String establishmentName, @RequestBody BookATableRequestDto request) {
@@ -41,16 +45,25 @@ public class ReservationController {
 		return reservationAddImpl.bookAReservationForAllEstablishment();
 	}
 
+	// called by MakeAReservation
 	@GetMapping("/nextEstablishment")
 	public PreviousReservationDto getNextEstablishmentToBookOn() {
 		return reservationAddImpl.getPreviousReservationImpl();
 	}
 
+	// called by MakeAReservation
 	@GetMapping("/listStartTime/{establishmentName}/{date}")
 	public List<LocalTime> getListStartTimeForThatDay(@PathVariable String establishmentName, @PathVariable LocalDate date) {
 		return reservationAddImpl.getListStartTimeForThatDayImpl(establishmentName, date);
 	}
 
+	// called by MakeAReservation
+	@GetMapping("/firstLastName/")
+	public @Nullable LastUsedFirstAndLastName getLastUsedFirstLastName() {
+		return reservationPatronymicImpl.getLastUsedFirstLastNameImpl();
+	}
+
+	// called by MakeAReservation
 	@PostMapping("/saveResa")
 	public void saveResa(@RequestBody ReservationToSaveDto request) {
 		reservationToSaveImpl.saveReservation(request);

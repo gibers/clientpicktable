@@ -1,9 +1,14 @@
 spring:
   application:
     name: clientpicktable
+  jpa:
+    properties:
+      hibernate:
+        type:
+          json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
 
 server:
-  port: 8080
+  port: ${SERVER_PORT}
 
 management:
   endpoints:

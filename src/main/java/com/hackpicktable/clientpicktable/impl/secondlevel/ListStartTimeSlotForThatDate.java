@@ -32,11 +32,11 @@ public class ListStartTimeSlotForThatDate {
 		return sortedListStartTime(listStartTime);
 	}
 
-	private List<TimeSlot> getTimeSlotsForThatDay(LocalDate ld, Establishment establishmentsFromDB) {
+	private List<TimeSlot> getTimeSlotsForThatDay(LocalDate ld, Establishment establishmentsFrom) {
 		DayOfWeek dayOfWeek = ld.getDayOfWeek();
 		int indexOfDayFrom0To6 = (dayOfWeek.getValue() == 7)? 0 : dayOfWeek.getValue();
-		List<TimeSlot> allByAvailableDay = timeSlotRepository.findAllByAvailableDay(indexOfDayFrom0To6, establishmentsFromDB.getId());
-		List<TimeSlot> allByEstablishmentIdAndAvailableDaysEmpty = timeSlotRepository.findAllByEstablishmentIdAndAvailableDaysEmpty(establishmentsFromDB.getId());
+		List<TimeSlot> allByAvailableDay = timeSlotRepository.findAllByAvailableDay(indexOfDayFrom0To6, establishmentsFrom.getId());
+		List<TimeSlot> allByEstablishmentIdAndAvailableDaysEmpty = timeSlotRepository.findAllByEstablishmentIdAndAvailableDaysEmpty(establishmentsFrom.getId());
 		allByAvailableDay.addAll(allByEstablishmentIdAndAvailableDaysEmpty);
 		return allByAvailableDay;
 	}

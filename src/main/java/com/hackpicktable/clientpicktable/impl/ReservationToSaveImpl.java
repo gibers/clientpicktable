@@ -33,7 +33,8 @@ public class ReservationToSaveImpl {
 	@Transactional
 	public void saveReservation(ReservationToSaveDto reservationToSaveDto) {
 		// 1. save customer data:
-		Patronymic patronymicSaved = selectOrInsertNewPatronymicInDb(reservationToSaveDto);
+		Patronymic patronymicSaved = selectOrInsertNewPatronymicInDb(
+				reservationToSaveDto.getFirstName(), reservationToSaveDto.getLastName(), reservationToSaveDto.getEmail());
 		// 2. save reservation data:
 		insertNewReservationResponseInDb(reservationToSaveDto, patronymicSaved);
 		// 3. update previous_reservation
@@ -72,16 +73,16 @@ public class ReservationToSaveImpl {
 		this.reservationResponseRepository.save(build);
 	}
 
-	private Patronymic selectOrInsertNewPatronymicInDb(ReservationToSaveDto reservationToSaveDto) {
-		return this.patronymicRepository.findByFirstnameAndNameAndEmail(reservationToSaveDto.getFirstName(), reservationToSaveDto.getLastName(),
-				reservationToSaveDto.getEmail()).stream().findFirst().orElseGet (() -> {
-			Patronymic patronymic = Patronymic.builder()
-					.firstname(reservationToSaveDto.getFirstName())
-					.name(reservationToSaveDto.getLastName())
-					.email(reservationToSaveDto.getEmail())
-					.build();
-			return patronymicRepository.save(patronymic);
-		});
+	public Patronymic selectOrInsertNewPatronymicInDb(String firstName, String lastName, String email) {
+		return this.patronymicRepository.findByFirstnameAndNameAndEmail(firstName, lastName, email)
+				.stream().findFirst().orElseGet (() -> {
+					Patronymic patronymic = Patronymic.builder()
+							.firstname(firstName)
+							.name(lastName)
+							.email(email)
+							.build();
+					return patronymicRepository.save(patronymic);
+				});
 	}
 
 }

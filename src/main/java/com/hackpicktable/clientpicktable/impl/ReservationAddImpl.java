@@ -16,6 +16,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import com.hackpicktable.clientpicktable.dtos.LastUsedFirstAndLastName;
 import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
 import com.hackpicktable.clientpicktable.dtos.mappers.PreviousReservationMapper;
 import com.hackpicktable.clientpicktable.entities.Establishment;
@@ -26,6 +27,7 @@ import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.entities.Tisch;
 import com.hackpicktable.clientpicktable.entities.jsonobjects.ParamReservationState;
 import com.hackpicktable.clientpicktable.impl.secondlevel.ListStartTimeSlotForThatDate;
+import com.hackpicktable.clientpicktable.impl.secondlevel.RefreshStartTimeInPreviousReservation;
 import com.hackpicktable.clientpicktable.repositories.EstablishmentRepository;
 import com.hackpicktable.clientpicktable.repositories.LastPatronymicUsedRepository;
 import com.hackpicktable.clientpicktable.repositories.PatronymicRepository;
@@ -49,13 +51,16 @@ public class ReservationAddImpl {
 	private final PrepareListTablesBeforeReservation prepareListTablesBeforeReservation;
 	private final PreviousReservationRepository previousReservationRepository;
 	private final PreviousReservationMapper previousReservationMapper;
+	private final ReservationPatronymicImpl reservationPatronymicImpl;
+	private final ReservationToSaveImpl reservationToSaveImpl;
+	private final RefreshStartTimeInPreviousReservation refreshStartTimeInPreviousReservation;
 
 	private final ObjectProvider<ReservationParamRequest> reservationParamRequestProvider;
 
 	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael");
 
 	//	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "leterminus", "ponte-vecchio", "le-pont-de-brent",
-//			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");
+	//			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");
 
 	@Transactional
 	public PreviousReservationDto getPreviousReservationImpl() {
@@ -67,15 +72,17 @@ public class ReservationAddImpl {
 	@Transactional
 	public ReservationResponse bookAReservationByScheduling() {
 		PreviousReservation previousReservation = prepareListTablesBeforeReservation.execute();
-
+		// 1. refresh startTime in table previous_reservation if date changed.
+		previousReservation = this.refreshStartTimeInPreviousReservation.refreshStartTime(previousReservation);
 		// 2. get next patronymic to use
-		Patronymic patronymicToUse = getPatronymicToUse(previousReservation.getEstablishment());
+		LastUsedFirstAndLastName patronymicFromDbOrAI = this.reservationPatronymicImpl.getLastUsedFirstLastNameImpl();
 		// 3. get list of tables with capacity greater than or equal to the number of people
 		List<Tisch> tablesPerCapacity = previousReservation.getPreviousTischEntries().stream()
 				.map(x -> this.tischRepository.findById(x.getTableId()).orElseThrow())
 				.toList();
-
 		// 4. book a table:
+		Patronymic patronymicToUse = reservationToSaveImpl.selectOrInsertNewPatronymicInDb(
+				patronymicFromDbOrAI.getFirstName(), patronymicFromDbOrAI.getLastName(), patronymicFromDbOrAI.getEmail());
 		LocalDate reservationDate = LocalDate.now().plusDays(1);
 		return this.loopOnTheSameEstablishmentWithParamReservation(previousReservation, tablesPerCapacity, patronymicToUse,
 				reservationDate);
@@ -131,12 +138,17 @@ public class ReservationAddImpl {
 		ReservationResponse reservationResponseEntity = null;
 		List<LocalTime> listStartTimeSorted = previousReservation.getListStartTime();
 
+		int gardeFou = 0;
 		for (ParamReservationState reservationState = previousReservation.getParamReservationState();
 			 conditionStopForWithParamReservation(previousReservation, listStartTimeSorted,
 					 Objects.requireNonNull(reservationState),
 					 reservationResponseEntity);
 			 reservationState = conditionNextStep(listTableForThatEstablishment.size(), reservationState,
 					 Objects.requireNonNull(reservationResponseEntity))) {
+			if (gardeFou ++ > 100) {
+				log.error("Too many iterations {} ", gardeFou);
+				break;
+			}
 
 			LocalTime localTimeReservation = listStartTimeSorted.get(reservationState.startTimeIndex());
 			Tisch tischToBook = listTableForThatEstablishment.get(reservationState.capacityIndex());
@@ -175,16 +187,18 @@ public class ReservationAddImpl {
 		if (BLOCKING_MESSAGES_TIME.stream().anyMatch(reservationResponseEntity.getErrorMessage()::contains)) {
 			return new ParamReservationState(0, initState.startTimeIndex() + 1);
 		}
+		ParamReservationState paramReservationStateNextOccurrence = new ParamReservationState(initState.capacityIndex() + 1,
+				initState.startTimeIndex());
 		// no increment in case of 429 or 403, because we need to try again.
 		if (BLOCKING_MESSAGES_TOOMANYRESERVATION.stream().anyMatch(reservationResponseEntity.getErrorMessage()::contains)) {
-			return new ParamReservationState(initState.capacityIndex(), initState.startTimeIndex());
+			return paramReservationStateNextOccurrence;
 		}
 		if (initState.capacityIndex() >= numberOfTischForThatEstablishment -1) {
 			log.debug("Capacity index is greater or equal to the number of tables for that establishment, next occurency: {}",
 					initState.startTimeIndex() + 1);
 			return new ParamReservationState(0, initState.startTimeIndex() + 1);
 		}
-		return new ParamReservationState(initState.capacityIndex() + 1, initState.startTimeIndex());
+		return paramReservationStateNextOccurrence;
 	}
 
 	private boolean conditionStopForWithParamReservation(PreviousReservation previousReservation, List<LocalTime> listStartTime, ParamReservationState reservationState,

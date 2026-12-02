@@ -119,7 +119,8 @@ public class PrepareListTablesBeforeReservation {
 		String previousSlug = previousReservation.getEstablishment().getSlug();
 		int i = distinctSlugs.indexOf(previousSlug);
 		String slug = distinctSlugs.get((i + 1 + indexSlug) % distinctSlugs.size());
-		return this.establishmentRepository.findBySlug(slug).orElseThrow();
+		return this.establishmentRepository.findBySlug(slug).orElseThrow(
+				() -> new IllegalArgumentException("No establishment found for slug: " + slug));
 	}
 
 	// method5

@@ -7,9 +7,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  ai:
+    openai:
+      api-key: ${SPRING_AI_OPENAI_APIKEY}
 
 logging:
   level:
-    com.hackpicktable.clientpicktable.impl.RefreshTimeSlotInDBImpl: DEBUG
-    com.hackpicktable.clientpicktable.impl.RefreshReservationSettingsInDBImpl: DEBUG
-    com.hackpicktable.clientpicktable.impl.ReservationAddImpl: DEBUG
+    com.hackpicktable.clientpicktable: ${LOG_LEVEL_ROOT}
