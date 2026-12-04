@@ -5,6 +5,7 @@ import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -67,6 +68,11 @@ public class ReservationController {
 	@PostMapping("/saveResa")
 	public void saveResa(@RequestBody ReservationToSaveDto request) {
 		reservationToSaveImpl.saveReservation(request);
+	}
+
+	@GetMapping("/lastResa")
+	public @NonNull PreviousReservationDto getLastReservation() {
+		return reservationToSaveImpl.getLastReservationImpl();
 	}
 
 	@PostMapping(value = "/book-test")

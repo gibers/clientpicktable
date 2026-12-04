@@ -34,6 +34,7 @@ import com.hackpicktable.clientpicktable.repositories.PatronymicRepository;
 import com.hackpicktable.clientpicktable.repositories.PreviousReservationRepository;
 import com.hackpicktable.clientpicktable.repositories.TischRepository;
 
+import io.micrometer.core.annotation.Counted;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,15 +58,22 @@ public class ReservationAddImpl {
 
 	private final ObjectProvider<ReservationParamRequest> reservationParamRequestProvider;
 
-	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael");
+	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael",
+		"vignier");
 
 	//	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "leterminus", "ponte-vecchio", "le-pont-de-brent",
 	//			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");
 
+	@Counted("reservationaddimpl.getpreviousreservationimpl")
 	@Transactional
 	public PreviousReservationDto getPreviousReservationImpl() {
 		PreviousReservation previousReservation = prepareListTablesBeforeReservation.execute();
 		Establishment establishmentFromDB = establishmentRepository.findById(previousReservation.getEstablishment().getId()).orElseThrow();
+		// todo: previousReservation.establishment and establishmentFromDB should be identical, if yes, we can remove the previous line.
+		if (!previousReservation.getEstablishment().equals(establishmentFromDB)) {
+			log.error(" **** The establishment names differ {} {}", previousReservation.getEstablishment().getSlug(),
+					establishmentFromDB.getSlug());
+		}
 		return previousReservationMapper.toDto(previousReservation, establishmentFromDB.getSlug());
 	}
 

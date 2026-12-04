@@ -1,10 +1,24 @@
 package com.hackpicktable.clientpicktable.impl;
 
-import java.util.Optional;
+import static java.util.stream.Collectors.toList;
 
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.ToDoubleFunction;
+
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
+import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
+import com.hackpicktable.clientpicktable.dtos.mappers.PreviousReservationMapper;
 import com.hackpicktable.clientpicktable.entities.Establishment;
 import com.hackpicktable.clientpicktable.entities.Patronymic;
 import com.hackpicktable.clientpicktable.entities.PreviousReservation;
@@ -13,8 +27,11 @@ import com.hackpicktable.clientpicktable.repositories.EstablishmentRepository;
 import com.hackpicktable.clientpicktable.repositories.PatronymicRepository;
 import com.hackpicktable.clientpicktable.repositories.PreviousReservationRepository;
 import com.hackpicktable.clientpicktable.repositories.ReservationResponseRepository;
-import com.hackpicktable.clientpicktable.repositories.TischRepository;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.MultiGauge;
+import io.micrometer.core.instrument.Tags;
+import io.micrometer.core.instrument.TimeGauge;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +43,10 @@ public class ReservationToSaveImpl {
 
 	private final PatronymicRepository patronymicRepository;
 	private final EstablishmentRepository establishmentRepository;
-	private final TischRepository tischRepository;
 	private final ReservationResponseRepository reservationResponseRepository;
 	private final PreviousReservationRepository previousReservationRepository;
+	private final PreviousReservationMapper previousReservationMapper;
+	private final MeterRegistry registry;
 
 	@Transactional
 	public void saveReservation(ReservationToSaveDto reservationToSaveDto) {
@@ -83,6 +101,47 @@ public class ReservationToSaveImpl {
 							.build();
 					return patronymicRepository.save(patronymic);
 				});
+	}
+
+	private ToDoubleFunction<List<String>> gaugeFunction = List::size;
+	private final ToDoubleFunction<PreviousReservation> gaugeFunction1 = previousReservation -> previousReservation.getListStartTime().size();
+
+	public @NonNull PreviousReservationDto getLastReservationImpl() {
+		//		CompositeMeterRegistry compositeMeterRegistry = new CompositeMeterRegistry();
+		//		compositeMeterRegistry.add(registry);
+		//		Counter counter = Metrics.counter("reservation.last", "last reservation", "last reservation");
+		//
+		//		registry.config().namingConvention(NamingConvention.camelCase);
+		//		registry.config().commonTags("stack", "prod", "region", "us-east-1");
+		//
+		//		ValueResolver valueResolver = parameter -> "Value from myCustomTagValueResolver [" + parameter + "]";
+		//		ValueExpressionResolver valueExpressionResolver = new CustomValueExpressionResolver();
+
+		List<Object> objects = Collections.emptyList();
+		List<String> l1 = registry.gauge("reservation.last", new ArrayList<>(), gaugeFunction);
+
+		PreviousReservation previousReservation = this.previousReservationRepository.findAll().stream().findFirst().orElseThrow();
+
+		List<LocalTime> listStartTime = previousReservation.getListStartTime();
+		PreviousReservation l2 = registry.gauge("reservation.last1", previousReservation, gaugeFunction1);
+
+		TimeGauge timeGauge = TimeGauge.builder("toto1", new AtomicInteger(200), TimeUnit.MILLISECONDS,
+				AtomicInteger::get).register(registry);
+
+		MultiGauge statuses = MultiGauge.builder("statuses")
+				.tag("job", "dirty")
+				.description("The number of widgets in various statuses")
+				.baseUnit("widgets")
+				.register(registry);
+
+		Map<String, Integer> map = new HashMap<>();
+		statuses.register(
+				map.entrySet().stream()
+						.map(entry -> MultiGauge.Row.of(Tags.of("status", entry.getKey()), entry.getValue()))
+						.collect(toList()),
+				true);
+
+		return this.previousReservationMapper.toDto(previousReservation, previousReservation.getEstablishment().getSlug());
 	}
 
 }

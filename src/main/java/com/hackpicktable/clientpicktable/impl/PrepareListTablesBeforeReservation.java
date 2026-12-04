@@ -1,5 +1,7 @@
 package com.hackpicktable.clientpicktable.impl;
 
+import static com.hackpicktable.clientpicktable.impl.ReservationAddImpl.RESTAURANT_TO_EXCLUDE;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -58,7 +60,7 @@ public class PrepareListTablesBeforeReservation {
 
 	private List<String> firstCheckControl() {
 		List<String> distinctSlugs = this.establishmentRepository.findDistinctSlugs()
-				.stream().filter(s -> !ReservationAddImpl.RESTAURANT_TO_EXCLUDE.contains(s)).toList();
+				.stream().filter(s -> !RESTAURANT_TO_EXCLUDE.contains(s)).toList();
 		if (distinctSlugs.isEmpty()) {
 			throw new IllegalStateException("No establishment found in table establishment");
 		}
@@ -71,8 +73,9 @@ public class PrepareListTablesBeforeReservation {
 
 	private PreviousReservation getOrInsertPreviousReservation() {
 		Optional<PreviousReservation> previousReservationFromDBOptional = previousReservationRepository.findAll().stream().findFirst();
-		if (previousReservationFromDBOptional.isEmpty() || Objects.equals(previousReservationFromDBOptional.get().getPreviousHttpStatus(), 200)) {
-			this.previousInterval = setPreviousInterval(previousReservationFromDBOptional);
+		if (previousReservationFromDBOptional.isEmpty() || Objects.equals(previousReservationFromDBOptional.get().getPreviousHttpStatus(), 200)
+				|| RESTAURANT_TO_EXCLUDE.contains(previousReservationFromDBOptional.get().getEstablishment().getSlug())) {
+			this.previousInterval = setOrReplicatePreviousInterval(previousReservationFromDBOptional);
 			return insertNewEntryInPreviousReservation();
 		} else if (previousReservationFromDBOptional.get().getPreviousHttpStatus() == null ||
 				List.of(429, 403, 400).contains(previousReservationFromDBOptional.get().getPreviousHttpStatus())) {
@@ -139,8 +142,8 @@ public class PrepareListTablesBeforeReservation {
 	}
 
 	// methode1
-	private int setPreviousInterval(Optional<PreviousReservation> previousReservationFromDBOptional) {
-		if (previousReservationFromDBOptional.isEmpty())
+	private int setOrReplicatePreviousInterval(Optional<PreviousReservation> previousReservationFromDBOptional) {
+		if (previousReservationFromDBOptional.isEmpty() || previousReservationFromDBOptional.get().getPreviousHttpStatus() == null)
 			return 30;
 		if (previousReservationFromDBOptional.get().getPreviousHttpStatus() == 200) {
 			return previousReservationFromDBOptional.get().getIntervalWithPrevious();
