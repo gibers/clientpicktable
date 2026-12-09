@@ -28,6 +28,7 @@ import com.hackpicktable.clientpicktable.repositories.PatronymicRepository;
 import com.hackpicktable.clientpicktable.repositories.PreviousReservationRepository;
 import com.hackpicktable.clientpicktable.repositories.ReservationResponseRepository;
 
+import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.MultiGauge;
 import io.micrometer.core.instrument.Tags;
@@ -106,6 +107,7 @@ public class ReservationToSaveImpl {
 	private ToDoubleFunction<List<String>> gaugeFunction = List::size;
 	private final ToDoubleFunction<PreviousReservation> gaugeFunction1 = previousReservation -> previousReservation.getListStartTime().size();
 
+	@Timed
 	public @NonNull PreviousReservationDto getLastReservationImpl() {
 		//		CompositeMeterRegistry compositeMeterRegistry = new CompositeMeterRegistry();
 		//		compositeMeterRegistry.add(registry);

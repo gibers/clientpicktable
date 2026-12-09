@@ -11,6 +11,9 @@ spring:
     openai:
       api-key: ${SPRING_AI_OPENAI_APIKEY}
 
+customizedprops:
+  forceNewName: false
+
 logging:
   level:
     com.hackpicktable.clientpicktable: ${LOG_LEVEL_ROOT}

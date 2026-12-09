@@ -6,6 +6,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
+import com.hackpicktable.clientpicktable.config.CustomizedProperties;
 import com.hackpicktable.clientpicktable.dtos.LastUsedFirstAndLastName;
 import com.hackpicktable.clientpicktable.entities.Patronymic;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
@@ -23,8 +24,13 @@ public class ReservationPatronymicImpl {
 
 	private final ReservationResponseRepository reservationResponseRepository;
 	private final ChatClient.Builder builder;
+	private final CustomizedProperties customizedProperties;
 
 	public @Nonnull LastUsedFirstAndLastName getLastUsedFirstLastNameImpl() {
+		if (customizedProperties.forceNewName()) {
+			log.debug("We force new name because property forceNewName is true");
+			return this.useOpenAIToGenerateFirstLastName();
+		}
 		LastUsedFirstAndLastName lastUsedFromDB = this.getLastUsedPatronymicFromDB();
 		if (lastUsedFromDB != null) {
 			log.info("We use the previous patronymic used in table previous_reservation: {}", lastUsedFromDB);

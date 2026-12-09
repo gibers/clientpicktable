@@ -13,9 +13,12 @@ server:
 management:
   endpoints:
     web:
-      base-path: /
+      base-path: /actuator
       exposure:
-        include: health,info
+        include: health,info,prometheus
+
+customizedprops:
+  forceNewName: false
 
 supabase:
   url: https://jncefchkxwzhcyqqqatt.supabase.co
