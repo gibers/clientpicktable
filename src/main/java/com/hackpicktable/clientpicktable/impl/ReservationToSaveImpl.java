@@ -23,8 +23,8 @@ import com.hackpicktable.clientpicktable.entities.Establishment;
 import com.hackpicktable.clientpicktable.entities.Patronymic;
 import com.hackpicktable.clientpicktable.entities.PreviousReservation;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
+import com.hackpicktable.clientpicktable.impl.patronymic.InsertPatronymicImpl;
 import com.hackpicktable.clientpicktable.repositories.EstablishmentRepository;
-import com.hackpicktable.clientpicktable.repositories.PatronymicRepository;
 import com.hackpicktable.clientpicktable.repositories.PreviousReservationRepository;
 import com.hackpicktable.clientpicktable.repositories.ReservationResponseRepository;
 
@@ -42,17 +42,17 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ReservationToSaveImpl {
 
-	private final PatronymicRepository patronymicRepository;
 	private final EstablishmentRepository establishmentRepository;
 	private final ReservationResponseRepository reservationResponseRepository;
 	private final PreviousReservationRepository previousReservationRepository;
 	private final PreviousReservationMapper previousReservationMapper;
 	private final MeterRegistry registry;
+	private final InsertPatronymicImpl insertPatronymicImpl;
 
 	@Transactional
 	public void saveReservation(ReservationToSaveDto reservationToSaveDto) {
 		// 1. save customer data:
-		Patronymic patronymicSaved = selectOrInsertNewPatronymicInDb(
+		Patronymic patronymicSaved = insertPatronymicImpl.selectOrInsertNewPatronymicInDb(
 				reservationToSaveDto.getFirstName(), reservationToSaveDto.getLastName(), reservationToSaveDto.getEmail());
 		// 2. save reservation data:
 		insertNewReservationResponseInDb(reservationToSaveDto, patronymicSaved);
@@ -90,18 +90,6 @@ public class ReservationToSaveImpl {
 				.errorMessage(reservationToSaveDto.getErrorMessage())
 				.build();
 		this.reservationResponseRepository.save(build);
-	}
-
-	public Patronymic selectOrInsertNewPatronymicInDb(String firstName, String lastName, String email) {
-		return this.patronymicRepository.findByFirstnameAndNameAndEmail(firstName, lastName, email)
-				.stream().findFirst().orElseGet (() -> {
-					Patronymic patronymic = Patronymic.builder()
-							.firstname(firstName)
-							.name(lastName)
-							.email(email)
-							.build();
-					return patronymicRepository.save(patronymic);
-				});
 	}
 
 	private ToDoubleFunction<List<String>> gaugeFunction = List::size;

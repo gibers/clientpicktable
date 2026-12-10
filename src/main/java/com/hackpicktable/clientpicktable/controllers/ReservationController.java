@@ -19,7 +19,7 @@ import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.impl.ReservationAddImpl;
-import com.hackpicktable.clientpicktable.impl.ReservationPatronymicImpl;
+import com.hackpicktable.clientpicktable.impl.patronymic.GenerateOrGetPatronymicImpl;
 import com.hackpicktable.clientpicktable.impl.ReservationToSaveImpl;
 
 import jakarta.annotation.Nullable;
@@ -34,7 +34,7 @@ public class ReservationController {
 
 	private final ReservationAddImpl reservationAddImpl;
 	private final ReservationToSaveImpl reservationToSaveImpl;
-	private final ReservationPatronymicImpl reservationPatronymicImpl;
+	private final GenerateOrGetPatronymicImpl generateOrGetPatronymicImpl;
 
 	@PostMapping(value = "/book/{establishmentName}")
 	public ReservationResponse addAReservation(@PathVariable String establishmentName, @RequestBody BookATableRequestDto request) {
@@ -49,7 +49,7 @@ public class ReservationController {
 	// called by MakeAReservation
 	@GetMapping("/nextEstablishment")
 	public PreviousReservationDto getNextEstablishmentToBookOn() {
-		return reservationAddImpl.getPreviousReservationImpl();
+		return reservationAddImpl.getNextEstablishmentToBookOnImpl();
 	}
 
 	// called by MakeAReservation
@@ -61,7 +61,7 @@ public class ReservationController {
 	// called by MakeAReservation
 	@GetMapping("/firstLastName/")
 	public @Nullable LastUsedFirstAndLastName getLastUsedFirstLastName() {
-		return reservationPatronymicImpl.getLastUsedFirstLastNameImpl();
+		return generateOrGetPatronymicImpl.getLastUsedFirstLastNameImpl();
 	}
 
 	// called by MakeAReservation

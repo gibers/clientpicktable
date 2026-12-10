@@ -41,6 +41,7 @@ public class ListStartTimeSlotForThatDate {
 		return allByAvailableDay;
 	}
 
+	// Todo: for slug: sisterfields-cafe, this method returns an empty list.
 	private @NonNull List<LocalTime> getListStartTime(List<TimeSlot> timeSlotsForThatDay, ReservationSettings reservationSettings) {
 		Integer bookingIntervalMinutes = reservationSettings.getBookingIntervalMinutes(); // ex: 30
 		Integer reservationDurationMinutes = reservationSettings.getReservationDurationMinutes(); // ex: 120

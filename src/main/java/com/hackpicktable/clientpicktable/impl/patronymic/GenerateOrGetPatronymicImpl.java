@@ -1,4 +1,4 @@
-package com.hackpicktable.clientpicktable.impl;
+package com.hackpicktable.clientpicktable.impl.patronymic;
 
 import java.text.Normalizer;
 
@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ReservationPatronymicImpl {
+public class GenerateOrGetPatronymicImpl {
 
 	private final ReservationResponseRepository reservationResponseRepository;
 	private final ChatClient.Builder builder;

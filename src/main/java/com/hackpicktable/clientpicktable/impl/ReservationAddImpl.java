@@ -26,6 +26,8 @@ import com.hackpicktable.clientpicktable.entities.PreviousReservation;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.entities.Tisch;
 import com.hackpicktable.clientpicktable.entities.jsonobjects.ParamReservationState;
+import com.hackpicktable.clientpicktable.impl.patronymic.GenerateOrGetPatronymicImpl;
+import com.hackpicktable.clientpicktable.impl.patronymic.InsertPatronymicImpl;
 import com.hackpicktable.clientpicktable.impl.secondlevel.ListStartTimeSlotForThatDate;
 import com.hackpicktable.clientpicktable.impl.secondlevel.RefreshStartTimeInPreviousReservation;
 import com.hackpicktable.clientpicktable.repositories.EstablishmentRepository;
@@ -35,6 +37,7 @@ import com.hackpicktable.clientpicktable.repositories.PreviousReservationReposit
 import com.hackpicktable.clientpicktable.repositories.TischRepository;
 
 import io.micrometer.core.annotation.Counted;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,9 +55,11 @@ public class ReservationAddImpl {
 	private final PrepareListTablesBeforeReservation prepareListTablesBeforeReservation;
 	private final PreviousReservationRepository previousReservationRepository;
 	private final PreviousReservationMapper previousReservationMapper;
-	private final ReservationPatronymicImpl reservationPatronymicImpl;
+	private final GenerateOrGetPatronymicImpl generateOrGetPatronymicImpl;
 	private final ReservationToSaveImpl reservationToSaveImpl;
+	private final InsertPatronymicImpl insertPatronymicImpl;
 	private final RefreshStartTimeInPreviousReservation refreshStartTimeInPreviousReservation;
+	private final MeterRegistry meterRegistry;
 
 	private final ObjectProvider<ReservationParamRequest> reservationParamRequestProvider;
 
@@ -66,11 +71,12 @@ public class ReservationAddImpl {
 
 	@Counted("reservationaddimpl.getpreviousreservationimpl")
 	@Transactional
-	public PreviousReservationDto getPreviousReservationImpl() {
+	public PreviousReservationDto getNextEstablishmentToBookOnImpl() {
 		PreviousReservation previousReservation = prepareListTablesBeforeReservation.execute();
 		Establishment establishmentFromDB = establishmentRepository.findById(previousReservation.getEstablishment().getId()).orElseThrow();
 		// todo: previousReservation.establishment and establishmentFromDB should be identical, if yes, we can remove the previous line.
 		if (!previousReservation.getEstablishment().equals(establishmentFromDB)) {
+			meterRegistry.counter("reservationaddimpl.establishment.mismatch").increment();
 			log.error(" **** The establishment names differ {} {}", previousReservation.getEstablishment().getSlug(),
 					establishmentFromDB.getSlug());
 		}
@@ -83,13 +89,13 @@ public class ReservationAddImpl {
 		// 1. refresh startTime in table previous_reservation if date changed.
 		previousReservation = this.refreshStartTimeInPreviousReservation.refreshStartTime(previousReservation);
 		// 2. get next patronymic to use
-		LastUsedFirstAndLastName patronymicFromDbOrAI = this.reservationPatronymicImpl.getLastUsedFirstLastNameImpl();
+		LastUsedFirstAndLastName patronymicFromDbOrAI = this.generateOrGetPatronymicImpl.getLastUsedFirstLastNameImpl();
 		// 3. get list of tables with capacity greater than or equal to the number of people
 		List<Tisch> tablesPerCapacity = previousReservation.getPreviousTischEntries().stream()
 				.map(x -> this.tischRepository.findById(x.getTableId()).orElseThrow())
 				.toList();
 		// 4. book a table:
-		Patronymic patronymicToUse = reservationToSaveImpl.selectOrInsertNewPatronymicInDb(
+		Patronymic patronymicToUse = insertPatronymicImpl.selectOrInsertNewPatronymicInDb(
 				patronymicFromDbOrAI.getFirstName(), patronymicFromDbOrAI.getLastName(), patronymicFromDbOrAI.getEmail());
 		LocalDate reservationDate = LocalDate.now().plusDays(1);
 		return this.loopOnTheSameEstablishmentWithParamReservation(previousReservation, tablesPerCapacity, patronymicToUse,

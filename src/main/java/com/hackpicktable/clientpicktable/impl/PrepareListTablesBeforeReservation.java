@@ -54,7 +54,7 @@ public class PrepareListTablesBeforeReservation {
 	}
 
 	public PreviousReservation execute() {
-		this. distinctSlugs = firstCheckControl();
+		this.distinctSlugs = firstCheckControl();
 		return getOrInsertPreviousReservation();
 	}
 
