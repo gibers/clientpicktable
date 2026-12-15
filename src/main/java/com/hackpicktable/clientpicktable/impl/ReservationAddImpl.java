@@ -56,7 +56,6 @@ public class ReservationAddImpl {
 	private final PreviousReservationRepository previousReservationRepository;
 	private final PreviousReservationMapper previousReservationMapper;
 	private final GenerateOrGetPatronymicImpl generateOrGetPatronymicImpl;
-	private final ReservationToSaveImpl reservationToSaveImpl;
 	private final InsertPatronymicImpl insertPatronymicImpl;
 	private final RefreshStartTimeInPreviousReservation refreshStartTimeInPreviousReservation;
 	private final MeterRegistry meterRegistry;
@@ -73,14 +72,7 @@ public class ReservationAddImpl {
 	@Transactional
 	public PreviousReservationDto getNextEstablishmentToBookOnImpl() {
 		PreviousReservation previousReservation = prepareListTablesBeforeReservation.execute();
-		Establishment establishmentFromDB = establishmentRepository.findById(previousReservation.getEstablishment().getId()).orElseThrow();
-		// todo: previousReservation.establishment and establishmentFromDB should be identical, if yes, we can remove the previous line.
-		if (!previousReservation.getEstablishment().equals(establishmentFromDB)) {
-			meterRegistry.counter("reservationaddimpl.establishment.mismatch").increment();
-			log.error(" **** The establishment names differ {} {}", previousReservation.getEstablishment().getSlug(),
-					establishmentFromDB.getSlug());
-		}
-		return previousReservationMapper.toDto(previousReservation, establishmentFromDB.getSlug());
+		return previousReservationMapper.toDto(previousReservation);
 	}
 
 	@Transactional

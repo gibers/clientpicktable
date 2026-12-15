@@ -17,12 +17,16 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
+import com.hackpicktable.clientpicktable.dtos.ReservationDetailDto;
+import com.hackpicktable.clientpicktable.dtos.ReservationResponseDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
 import com.hackpicktable.clientpicktable.dtos.mappers.PreviousReservationMapper;
+import com.hackpicktable.clientpicktable.dtos.mappers.ReservationToSaveMapper;
 import com.hackpicktable.clientpicktable.entities.Establishment;
 import com.hackpicktable.clientpicktable.entities.Patronymic;
 import com.hackpicktable.clientpicktable.entities.PreviousReservation;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
+import com.hackpicktable.clientpicktable.impl.parser.ParseSupabaseResponse;
 import com.hackpicktable.clientpicktable.impl.patronymic.InsertPatronymicImpl;
 import com.hackpicktable.clientpicktable.repositories.EstablishmentRepository;
 import com.hackpicktable.clientpicktable.repositories.PreviousReservationRepository;
@@ -48,6 +52,16 @@ public class ReservationToSaveImpl {
 	private final PreviousReservationMapper previousReservationMapper;
 	private final MeterRegistry registry;
 	private final InsertPatronymicImpl insertPatronymicImpl;
+	private final ParseSupabaseResponse parseSupabaseResponse;
+	private final ReservationToSaveMapper reservationToSaveMapper;
+
+	public void saveReservationDetail(ReservationDetailDto detail) {
+		ReservationResponseDto response = parseSupabaseResponse.parseReservationResponse(
+				detail.responseFromSupabase(), detail.responseStatus());
+		ReservationToSaveDto dto = reservationToSaveMapper.toDto(
+				detail.requestSendToSupabase(), response, detail.publicIP());
+		this.saveReservation(dto);
+	}
 
 	@Transactional
 	public void saveReservation(ReservationToSaveDto reservationToSaveDto) {
@@ -131,7 +145,7 @@ public class ReservationToSaveImpl {
 						.collect(toList()),
 				true);
 
-		return this.previousReservationMapper.toDto(previousReservation, previousReservation.getEstablishment().getSlug());
+		return this.previousReservationMapper.toDto(previousReservation);
 	}
 
 }

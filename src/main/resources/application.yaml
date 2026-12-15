@@ -1,6 +1,10 @@
 spring:
   application:
     name: clientpicktable
+  ai:
+    openai:
+      chat:
+        model: ${OPENAI_MODEL:gpt-6-luna}
   jpa:
     properties:
       hibernate:

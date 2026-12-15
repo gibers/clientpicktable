@@ -8,9 +8,9 @@ import com.hackpicktable.clientpicktable.entities.PreviousReservation;
 @Component
 public class PreviousReservationMapper {
 
-    public PreviousReservationDto toDto(PreviousReservation previousReservation, String slug) {
+    public PreviousReservationDto toDto(PreviousReservation previousReservation) {
         return new PreviousReservationDto(
-                slug,
+                previousReservation.getEstablishment().getSlug(),
                 previousReservation.getEstablishmentId(),
                 previousReservation.getUpdatedAt(),
                 previousReservation.getPreviousHttpStatus(),

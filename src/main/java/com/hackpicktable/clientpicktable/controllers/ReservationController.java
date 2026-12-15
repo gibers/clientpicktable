@@ -16,11 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 import com.hackpicktable.clientpicktable.dtos.BookATableRequestDto;
 import com.hackpicktable.clientpicktable.dtos.LastUsedFirstAndLastName;
 import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
+import com.hackpicktable.clientpicktable.dtos.ReservationDetailDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
+import com.hackpicktable.clientpicktable.dtos.mappers.ReservationToSaveMapper;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.impl.ReservationAddImpl;
-import com.hackpicktable.clientpicktable.impl.patronymic.GenerateOrGetPatronymicImpl;
 import com.hackpicktable.clientpicktable.impl.ReservationToSaveImpl;
+import com.hackpicktable.clientpicktable.impl.patronymic.GenerateOrGetPatronymicImpl;
 
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ public class ReservationController {
 
 	private final ReservationAddImpl reservationAddImpl;
 	private final ReservationToSaveImpl reservationToSaveImpl;
+	private final ReservationToSaveMapper reservationToSaveMapper;
 	private final GenerateOrGetPatronymicImpl generateOrGetPatronymicImpl;
 
 	@PostMapping(value = "/book/{establishmentName}")
@@ -68,6 +71,12 @@ public class ReservationController {
 	@PostMapping("/saveResa")
 	public void saveResa(@RequestBody ReservationToSaveDto request) {
 		reservationToSaveImpl.saveReservation(request);
+	}
+
+	// called by ChatGPT
+	@PostMapping("/saveResaDetail")
+	public void saveResaDetail(@RequestBody ReservationDetailDto detail) {
+		reservationToSaveImpl.saveReservationDetail(detail);
 	}
 
 	@GetMapping("/lastResa")
