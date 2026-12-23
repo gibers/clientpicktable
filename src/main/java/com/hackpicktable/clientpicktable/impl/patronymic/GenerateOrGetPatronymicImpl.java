@@ -45,8 +45,8 @@ public class GenerateOrGetPatronymicImpl {
 				chatClient.prompt("give me a ramdom first name and Last name of French, English, German, Italian, or Arabic origin."
 						+ " Don't hesitate do generate name that does not exist, be creative. "
 						+ "Return only the first name and last name, separated by a space."
-						+ " Don't use these following last names: Rossi, Dubois, Bianchi."
-						+ " Don't use these following first names: Giulia."
+						+ " Don't use these following last names: Rossi, Dubois, Bianchi, Vauclerc"
+						+ " Don't use these following first names: Giulia, Maëlle"
 						+ " ").call().content();
 		log.debug("ChatGPT response: {}", response);
 		assert response != null;

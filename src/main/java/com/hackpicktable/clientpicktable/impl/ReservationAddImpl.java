@@ -62,8 +62,9 @@ public class ReservationAddImpl {
 
 	private final ObjectProvider<ReservationParamRequest> reservationParamRequestProvider;
 
+	// todo: reactivate leterminus when bookings reopen.
 	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael",
-		"vignier");
+		"vignier", "leterminus");
 
 	//	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "leterminus", "ponte-vecchio", "le-pont-de-brent",
 	//			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");

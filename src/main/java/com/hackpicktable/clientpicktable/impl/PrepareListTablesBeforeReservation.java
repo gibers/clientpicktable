@@ -75,7 +75,7 @@ public class PrepareListTablesBeforeReservation {
 		Optional<PreviousReservation> previousReservationFromDBOptional = previousReservationRepository.findAll().stream().findFirst();
 		if (previousReservationFromDBOptional.isEmpty() || Objects.equals(previousReservationFromDBOptional.get().getPreviousHttpStatus(), 200)
 				|| RESTAURANT_TO_EXCLUDE.contains(previousReservationFromDBOptional.get().getEstablishment().getSlug())) {
-			this.previousInterval = setOrReplicatePreviousInterval(previousReservationFromDBOptional);
+			this.previousInterval = getPreviousInterval(previousReservationFromDBOptional);
 			return insertNewEntryInPreviousReservation();
 		} else if (previousReservationFromDBOptional.get().getPreviousHttpStatus() == null ||
 				List.of(429, 403, 400).contains(previousReservationFromDBOptional.get().getPreviousHttpStatus())) {
@@ -142,13 +142,10 @@ public class PrepareListTablesBeforeReservation {
 	}
 
 	// methode1
-	private int setOrReplicatePreviousInterval(Optional<PreviousReservation> previousReservationFromDBOptional) {
+	private int getPreviousInterval(Optional<PreviousReservation> previousReservationFromDBOptional) {
 		if (previousReservationFromDBOptional.isEmpty() || previousReservationFromDBOptional.get().getPreviousHttpStatus() == null)
 			return 30;
-		if (previousReservationFromDBOptional.get().getPreviousHttpStatus() == 200) {
-			return previousReservationFromDBOptional.get().getIntervalWithPrevious();
-		}
-		throw new IllegalStateException("this method should be called just when previousReservation is empty or 200: " + previousReservationFromDBOptional.get());
+		return previousReservationFromDBOptional.get().getIntervalWithPrevious();
 	}
 
 	// method2
