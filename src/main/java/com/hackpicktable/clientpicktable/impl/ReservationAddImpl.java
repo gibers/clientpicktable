@@ -64,7 +64,7 @@ public class ReservationAddImpl {
 
 	// todo: reactivate leterminus when bookings reopen.
 	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "lasuitepayerne", "ismael",
-		"vignier", "leterminus");
+		"vignier", "leterminus", "la-tour-lutry");
 
 	//	public static final List<String> RESTAURANT_TO_EXCLUDE = List.of("jacques-restaurant", "leterminus", "ponte-vecchio", "le-pont-de-brent",
 	//			"citios", "le-self", "the-barista-lab", "lasuitepayerne", "zao-cafe", "ismael", "hotel-cailler");

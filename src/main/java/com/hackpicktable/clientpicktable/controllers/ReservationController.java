@@ -18,7 +18,6 @@ import com.hackpicktable.clientpicktable.dtos.LastUsedFirstAndLastName;
 import com.hackpicktable.clientpicktable.dtos.PreviousReservationDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationDetailDto;
 import com.hackpicktable.clientpicktable.dtos.ReservationToSaveDto;
-import com.hackpicktable.clientpicktable.dtos.mappers.ReservationToSaveMapper;
 import com.hackpicktable.clientpicktable.entities.ReservationResponse;
 import com.hackpicktable.clientpicktable.impl.ReservationAddImpl;
 import com.hackpicktable.clientpicktable.impl.ReservationToSaveImpl;
@@ -36,7 +35,6 @@ public class ReservationController {
 
 	private final ReservationAddImpl reservationAddImpl;
 	private final ReservationToSaveImpl reservationToSaveImpl;
-	private final ReservationToSaveMapper reservationToSaveMapper;
 	private final GenerateOrGetPatronymicImpl generateOrGetPatronymicImpl;
 
 	@PostMapping(value = "/book/{establishmentName}")

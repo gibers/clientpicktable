@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToDoubleFunction;
@@ -75,17 +75,39 @@ public class ReservationToSaveImpl {
 	}
 
 	private void updatePreviousReservation(ReservationToSaveDto reservationToSaveDto) {
-		Optional<PreviousReservation> previousReservationOptional =
-				previousReservationRepository.findById(reservationToSaveDto.getEstablishmentId());
-		if (previousReservationOptional.isEmpty()) {
-			log.error("Previous reservation does not match with the establishment_id from reservationToSaveDto: {}",
-					reservationToSaveDto.getEstablishmentId());
-			throw new IllegalArgumentException("Previous reservation does not match with the establishment_id from reservationToSaveDto");
-		}
-		PreviousReservation previousReservation = previousReservationOptional.get();
+		checkMatchBetweenPreviousReservationAndNewReservation(reservationToSaveDto.getEstablishmentId() );
+		var previousReservation = getPreviousReservationOrThrow();
 		previousReservation.setPreviousHttpStatus(reservationToSaveDto.getHttpStatus());
 		previousReservation.setSuccess(reservationToSaveDto.getSuccess());
 		previousReservationRepository.save(previousReservation);
+	}
+
+	private void checkMatchBetweenPreviousReservationAndNewReservation(UUID establishmentId) {
+		var previousReservation = getPreviousReservationOrThrow();
+		if (previousReservation.getEstablishmentId().equals(establishmentId)) {
+			return; // match between previous reservation and new reservation, it is ok.
+		}
+		Establishment establishmentToSave = this.establishmentRepository.findById(establishmentId).orElseThrow();
+		log.error("Previous reservation: {} does not match with the establishment_id you are trying to save: {}",
+				previousReservation.getEstablishment().getSlug(), establishmentToSave.getSlug());
+		throw new IllegalArgumentException("Previous reservation does not match with the establishment_id from reservationToSaveDto");
+	}
+
+	/**
+	 * Returns the single entry expected in the previous_reservation table.
+	 * On the first application launch,
+	 * {@link com.hackpicktable.clientpicktable.controllers.ReservationController#getNextEstablishmentToBookOn()}
+	 * creates this entry. It must therefore be called before
+	 * {@link com.hackpicktable.clientpicktable.controllers.ReservationController#saveResa(ReservationToSaveDto)}.
+	 *
+	 * @return the previous reservation
+	 * @throws IllegalStateException if the table does not contain exactly one entry
+	 */
+	private @NonNull PreviousReservation getPreviousReservationOrThrow() {
+		if (this.previousReservationRepository.findAll().size() != 1) {
+			throw new IllegalStateException("we should have exactly one entry in table previous_reservation");
+		}
+		return this.previousReservationRepository.findAll().getFirst();
 	}
 
 	private void insertNewReservationResponseInDb(ReservationToSaveDto reservationToSaveDto, Patronymic patronymicSaved) {
